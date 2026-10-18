@@ -1,0 +1,51 @@
+Sekiz haftadır modeliniz metni harf harf okudu. ChatGPT böyle okumuyor. Bu hafta büyük dil modellerinin metni parçalara ayırdığı tokenizer'ı sıfırdan yazıyorsunuz, GPT-4'ün kullandığı yöntemle.
+
+Pazar akşamki toplantıda residual bağlantının derin modeli nasıl eğitilebilir kıldığını, modeli büyütünce val loss'un 2.48'den 1.58'e indiğini ve aynı modelin Türkçe yazdığını gördük. Teslim eden herkesin eline sağlık.
+
+Geçen hafta Türkçe metindeki farklı karakterleri saydınız. Teslimlerde bu sayı 89'dan 353'e kadar değişti: metni nasıl temizlediğiniz vocab'ı belirledi. Harf seviyesinde çalışmanın bir bedeli daha var: model her harf için bir adım atıyor, block_size'ın içine az metin sığıyor. Bu hafta harf yerine sık geçen harf gruplarını tek token yapıyoruz. Bunu yapan algoritmanın adı Byte Pair Encoding (BPE). Önce kendi Türkçe metninizde eğiteceksiniz, sonra GPT-4'ün tokenizer'ıyla aynı sonucu verecek hale getireceksiniz.
+
+Bu hafta öğreneceklerin:
+
+Unicode ve UTF-8: bir harf bilgisayarda kaç byte tutuyor, Türkçe harfler neden İngilizcekilerden uzun
+BPE: en sık geçen ikiliyi bulup birleştirmek, bunu vocab dolana kadar tekrarlamak
+encode ve decode: metinden token'a, token'dan metne
+GPT-4'ün metni neden önce regex ile böldüğü
+Tokenizer'ın modelden ayrı eğitilen ayrı bir aşama olması
+LLM'lerin tuhaf hatalarının (heceleme, sayılar, yabancı dil) neden çoğu zaman tokenizer'dan geldiği
+
+Kaynaklar:
+
+Andrej Karpathy, "Let's build the GPT Tokenizer": https://www.youtube.com/watch?v=zduSFxRajkE
+Videodaki Colab notebook'u: https://colab.research.google.com/drive/1y0KnCFZvGVf_odSfcNAws6kcDD7HsI0L?usp=sharing
+Karpathy'nin minbpe reposu ve alıştırma dosyası: https://github.com/karpathy/minbpe ve https://github.com/karpathy/minbpe/blob/master/exercise.md
+tiktokenizer, metni tarayıcıda token'larına ayırıp gösteriyor: https://tiktokenizer.vercel.app
+OpenAI'ın tiktoken kütüphanesi: https://github.com/openai/tiktoken
+GPT-2 makalesi, 2.2 "Input Representation" bölümü, okumak isteğe bağlı: https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf
+
+Bu haftanın görevi (yanlarında videonun ilgili bölümleri):
+
+Metni byte'lara çevir. Türkçe harfler içeren bir cümle seç (ç, ğ, ı, ö, ş, ü). Her harfin Unicode kod noktasını ve UTF-8 byte'larını yazdır. Hangi harfler 1 byte, hangileri 2 byte tutuyor? Kod noktalarını doğrudan vocab olarak kullanmak neden kötü bir fikir, kendi cümlelerinle yaz. (0:14:56 - 0:23:50)
+BPE'yi sıfırdan yaz ve kendi Türkçe metninde eğit. Geçen hafta derlediğin Türkçe metni kullan. Ardışık ikilileri say, en sık geçeni yeni bir token'la birleştir, istediğin vocab boyutuna gelene kadar tekrarla. İlk 20 birleştirmeyi metin olarak yazdır: hangi harf grupları önce birleşiyor? Sıkıştırma oranını (byte sayısı / token sayısı) yaz. (0:23:50 - 0:39:20)
+encode ve decode yaz. decode(encode(metin)) metnin kendisini vermeli, Türkçe karakterli ve emoji içeren bir örnekle göster. Bazı token dizileri geçerli UTF-8 değil: decode bu durumda ne yapmalı, neden? (0:42:47 - 0:57:36)
+GPT-4'ün regex desenini ekle. Metni önce GPT-4'ün deseniyle parçalara böl, BPE'yi her parçada ayrı çalıştır. Tokenizer'ı yeniden eğit, birleştirmeleri öncekiyle karşılaştır. Sonra "Ankara'dan" ve "İstanbul'da" gibi kesme işaretli kelimeleri bu desenle böl. Desen İngilizce için yazılmış: Türkçede ne yapıyor, kendi cümlelerinle yaz. (0:57:36 - 1:11:38)
+Türkçe ile İngilizceyi karşılaştır. Aynı paragrafın Türkçesini ve İngilizcesini al. GPT-4'ün tokenizer'ıyla (tiktoken, "cl100k_base") ikisini de token'la, kelime başına kaç token düştüğünü yaz. Sonra aynı Türkçe paragrafı kendi tokenizer'ınla token'la. Türkçenin eklemeli yapısı bu sayıları nasıl etkiliyor?
+Ek, erken bitirenler için, ikisinden biri. (a) GPT-4'ün birleştirmelerini yükle ve tokenizer'ının tiktoken'la birebir aynı token'ları verdiğini göster, minbpe alıştırmasının 3. adımı. (1:11:38 - 1:25:28) (b) Geçen haftaki GPT'yi kendi tokenizer'ınla Türkçe metinde eğit. Ürettiği metinden örnek ver. Val loss'u harf seviyesindeki modelinkiyle doğrudan karşılaştırabilir misin, neden? (1:43:27 - 1:48:11)
+
+Video 2 saat 13 dakika, ama görevlerin çoğu ilk 1 saat 25 dakikada. Kalan kısımda Karpathy sentencepiece'i ve LLM'lerin tokenizer kaynaklı tuhaf hatalarını anlatıyor: izlemeni öneririz, ödevi yok. Bu hafta GPU gerekmiyor, her şey kendi bilgisayarında birkaç dakikada çalışır. Takılırsan ara sonuçları yazdır: token listesini, birleştirme tablosunu. Videoyu izledikten sonra oturmayan görev kalırsa bu maili olduğu gibi bir AI'a ver ve görevi sana açıklatmasını iste.
+
+Geçen haftalardan eksik kalan görev varsa: bu hafta hafta-8 klasörüne tamamlayıp ekleyebilirsin. Teslim mailinde "hafta 8'e şunları ekledim" diye yaz, yeniden değerlendiririz.
+
+Bir not: minbpe reposunda çözümlerin tamamı duruyor. Karpathy de alıştırma dosyasında önce kendin yazmayı, takılınca koda bakmayı öneriyor. Önce kendin yaz, takılınca ya da bitince karşılaştırmak için aç.
+
+Kodu kendin yazacaksın. Kavramları öğrenmek için AI'a danışabilirsin, kodu AI'a yazdırmak yasak. "UTF-8 neden değişken uzunlukta" diye sormak serbest, merge fonksiyonunu yazdırmak değil.
+
+Teslim:
+
+Kodu GitHub repona "hafta-9" klasörü olarak ekle. "yz50" kullanıcısı collaborator olarak ekli kalsın.
+Bir video kaydet: tokenizer'ının ilk birleştirmelerini ve Türkçe-İngilizce karşılaştırmanı göster.
+Repo linkini ve videoyu bu maile cevap olarak gönder.
+Son teslim: 18 Ekim Pazar 19.00
+
+Haftalık toplantımız 18 Ekim Pazar 19.00'da. Davet takvimine gelecek.
+
+Sorularınız olursa bu maile dönüş yapabilirsiniz.
